@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "serial-scope"
+version = "0.1.0"
+description = "Find the frequencies in a serial log of sensor readings, with no dependencies."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Adham Elzorkani"}]
+keywords = ["signals", "fft", "dsp", "embedded", "serial", "python"]
+
+[project.scripts]
+serialscope = "serialscope.cli:main"
+
+[tool.setuptools]
+packages = ["serialscope"]
