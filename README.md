@@ -65,6 +65,31 @@ aliasing lives.
 
 `--json` gives the same numbers for scripting, `--peaks` sets how many peaks are listed.
 
+## When the signal changes, look at it over time
+
+One spectrum says what is in the log. A spectrogram says what changed, which is the question a
+motor ramping up or a pump starting actually asks.
+
+```bash
+python3 -m serialscope chirp.csv --spectrogram chirp.png --window 128 --hop 16
+```
+
+```
+spectrogram: 43 frames of 128 samples, 65 bins to 100.0 Hz
+  written to chirp.png
+  loudest moment at 0.96 s, 17.2 Hz
+```
+
+![A chirp from 10 Hz to 40 Hz over four seconds](docs/chirp-spectrogram.png)
+
+That is a 10 Hz to 40 Hz sweep at a 200 Hz sample rate: the line rises, which is the whole
+point of the picture. A constant tone would draw a flat line and a burst would draw a blob.
+
+`--window` is the trade you are making, and it is the same trade as the resolution note above:
+a longer window resolves frequency better and time worse. `--hop` only sets how many columns
+you get. The image is scaled in decibels relative to the loudest bin with 60 dB of range,
+because a linear scale hides everything that is not the loudest tone.
+
 ## What it cannot do, and what it does not pretend to
 
 - **Zero padding does not add resolution.** It interpolates the spectrum, which makes peak
@@ -76,7 +101,9 @@ aliasing lives.
   window would separate closer frequencies.
 - **No anti-alias filter, no reconstruction, no filter design.** This reads a log; it does not
   process a stream and it does not design the filter you need next.
-- **No phase, no spectrogram, no averaging.** One record, one spectrum.
+- **No phase and no averaging.** One record, one spectrum, or one spectrogram of that record.
+- **The spectrogram cannot beat the resolution limit either.** A longer window resolves
+  frequency and blurs time; there is no setting that gives both.
 - **A short record and a low sample rate can both lie.** The tool can only flag the second.
 
 ## Tests
@@ -85,17 +112,22 @@ aliasing lives.
 python3 -m unittest discover -v
 ```
 
-18 tests: FFT length validation, a DC-only signal, a single tone landing in exactly the
+32 tests: FFT length validation, a DC-only signal, a single tone landing in exactly the
 expected bin with the expected amplitude, amplitude scaling, Parseval's identity on a two-tone
 record, the Hann window's endpoints and peak, the next-power-of-two helper, all three log
 formats plus the empty-file refusal, a tone recovered from a large DC offset, the mains warning,
-both input validations, and the CLI in JSON and in the no-rate error path.
+both input validations, and the CLI in JSON and in the no-rate error path. Plus the
+spectrogram: window and hop validation, a short tail being dropped, a constant tone staying in
+one bin, a chirp moving upwards, frame times centred on their window, the PNG's dimensions, the
+loudest bin rendering white, an empty matrix being refused, and the CLI writing a file and
+refusing a record shorter than one window.
 
 ## Next
 
-1. A spectrum plot written to a PNG, so a log can be shown rather than described.
-2. A spectrogram for logs that change over time, which is what a motor ramping up looks like.
-3. An IIR low-pass design step: pick a cutoff and a rate, get the coefficients and the filtered
+1. An IIR low-pass design step: pick a cutoff and a rate, get the coefficients and the filtered
    log back, so the tool closes the loop instead of only diagnosing.
+2. A spectrum plot written to a PNG, so a single log can be shown rather than described.
+3. Reading straight from a serial port instead of a file, which is the gap between this and a
+   bench tool.
 
 MIT licensed.
